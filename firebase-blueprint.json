@@ -1,0 +1,579 @@
+{
+  "entities": {
+    "CompanyProfile": {
+      "title": "CompanyProfile",
+      "description": "A company profile with legal contact details, logo asset, numbering defaults, authorized team emails, and custom document branding configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who owns this company profile."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified email address of the company owner."
+        },
+        "authorizedEmails": {
+          "type": "array",
+          "description": "Bounded list (max 25) of verified Google account emails authorized to access and control invoices for this company."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Legal or trading name of the company."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Short subtitle or descriptor printed beneath the company header."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Company billing email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Company phone number."
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Company website URL."
+        },
+        "taxId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Tax identification, VAT, or CIPC registration number."
+        },
+        "addressLine1": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Primary street address."
+        },
+        "addressLine2": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Suite, floor, or secondary address line."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "City name."
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Province or state."
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Postal code."
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Country name."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "pattern": "^[A-Z]{3,6}$",
+          "description": "ISO 4217 currency code."
+        },
+        "defaultTaxRate": {
+          "type": "number",
+          "description": "Default VAT/tax percentage (0 to 100)."
+        },
+        "invoicePrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Prefix for generated invoice numbers."
+        },
+        "quotePrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Prefix for generated quotation numbers."
+        },
+        "nextInvoiceNumber": {
+          "type": "number",
+          "description": "Next sequential invoice number."
+        },
+        "nextQuoteNumber": {
+          "type": "number",
+          "description": "Next sequential quotation number."
+        },
+        "paymentTerms": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Default payment terms shown on invoices and quotations."
+        },
+        "bankDetails": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Bank EFT / wire payment instructions."
+        },
+        "footerNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Closing thank-you or legal footer note."
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 220000,
+          "description": "Compressed base64 data URL for the uploaded company logo."
+        },
+        "logoPreset": {
+          "type": "string",
+          "enum": ["custom", "monogram", "geometric", "arch", "ledger"],
+          "description": "Built-in vector emblem preset or custom uploaded logo."
+        },
+        "branding": {
+          "type": "object",
+          "description": "Custom document branding settings including palette, layout, typography, and visibility flags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the company profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the company profile was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "authorizedEmails",
+        "name",
+        "tagline",
+        "email",
+        "phone",
+        "website",
+        "taxId",
+        "addressLine1",
+        "addressLine2",
+        "city",
+        "state",
+        "postalCode",
+        "country",
+        "currency",
+        "defaultTaxRate",
+        "invoicePrefix",
+        "quotePrefix",
+        "nextInvoiceNumber",
+        "nextQuoteNumber",
+        "paymentTerms",
+        "bankDetails",
+        "footerNote",
+        "logoDataUrl",
+        "logoPreset",
+        "branding",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanyMember": {
+      "title": "CompanyMember",
+      "description": "An authorized Google user added to a company profile to control invoices and quotations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["controller", "manager"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyId",
+        "name",
+        "email",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientRecord": {
+      "title": "ClientRecord",
+      "description": "Customer or prospect billing contact linked to a company profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorizedEmails": {
+          "type": "array"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "contactName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "taxId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyOwnerId",
+        "companyId",
+        "authorizedEmails",
+        "name",
+        "contactName",
+        "email",
+        "phone",
+        "address",
+        "taxId",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BillingDocument": {
+      "title": "BillingDocument",
+      "description": "An invoice or quotation issued by a company profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorizedEmails": {
+          "type": "array"
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["invoice", "quote"]
+        },
+        "docNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "sent", "paid", "overdue", "void", "accepted", "declined", "converted"]
+        },
+        "issueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "pattern": "^[A-Z]{3,6}$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "clientEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "clientPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "clientAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "clientTaxId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "taxRate": {
+          "type": "number"
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["none", "percent", "fixed"]
+        },
+        "discountValue": {
+          "type": "number"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "taxAmount": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "terms": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "convertedInvoiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyOwnerId",
+        "companyId",
+        "authorizedEmails",
+        "clientId",
+        "docType",
+        "docNumber",
+        "status",
+        "issueDate",
+        "dueDate",
+        "currency",
+        "clientName",
+        "clientEmail",
+        "clientPhone",
+        "clientAddress",
+        "clientTaxId",
+        "taxRate",
+        "discountType",
+        "discountValue",
+        "subtotal",
+        "taxAmount",
+        "discountAmount",
+        "total",
+        "notes",
+        "terms",
+        "convertedInvoiceId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentItem": {
+      "title": "DocumentItem",
+      "description": "An individual line item belonging to an invoice or quotation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorizedEmails": {
+          "type": "array"
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "taxable": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyOwnerId",
+        "authorizedEmails",
+        "documentId",
+        "description",
+        "details",
+        "quantity",
+        "unitPrice",
+        "taxable",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": {
+        "$ref": "#/entities/CompanyProfile"
+      },
+      "description": "Company profiles, branding settings, and authorized controller emails."
+    },
+    "/companies/{companyId}/members/{memberId}": {
+      "schema": {
+        "$ref": "#/entities/CompanyMember"
+      },
+      "description": "Authorized Google users invited to control invoices and quotations for a company."
+    },
+    "/clients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/ClientRecord"
+      },
+      "description": "Client billing records scoped to a company profile and its authorized controllers."
+    },
+    "/documents/{documentId}": {
+      "schema": {
+        "$ref": "#/entities/BillingDocument"
+      },
+      "description": "Invoices and quotations owned by a company profile and accessible to authorized controllers."
+    },
+    "/documents/{documentId}/items/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/DocumentItem"
+      },
+      "description": "Line items belonging to a specific invoice or quotation."
+    }
+  }
+}

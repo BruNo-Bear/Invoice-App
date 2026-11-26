@@ -1,0 +1,6 @@
+{
+  "name": "Vellum — Invoice & Quotation Studio",
+  "description": "Manage company profiles, custom document branding, client records, and branded invoices and quotations with instant PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,566 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email is string;
+    }
+
+    function isVerifiedEmailUser() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidIsoDate(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidCurrency(cur) {
+      return cur is string && cur.size() >= 3 && cur.size() <= 6 && cur.matches('^[A-Z]{3,6}$');
+    }
+
+    function isValidAuthorizedEmails(emails) {
+      return emails is list
+        && emails.size() >= 1
+        && emails.size() <= 25
+        && emails[0] is string
+        && emails[0].size() >= 3
+        && emails[0].size() <= 120;
+    }
+
+    function isEmailAuthorized(emails) {
+      return isVerifiedEmailUser()
+        && emails is list
+        && (request.auth.token.email in emails || request.auth.token.email.lower() in emails);
+    }
+
+    function hasCompanyAccess(data) {
+      return data.ownerId == request.auth.uid
+        || isEmailAuthorized(data.authorizedEmails);
+    }
+
+    function hasResourceAccess(data) {
+      return data.ownerId == request.auth.uid
+        || data.companyOwnerId == request.auth.uid
+        || isEmailAuthorized(data.authorizedEmails);
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidBranding(b) {
+      return b is map
+        && b.keys().hasAll([
+          'primaryColor', 'accentColor', 'surfaceStyle', 'templateLayout',
+          'fontStyle', 'headerAlignment', 'showLogo', 'showTaxId',
+          'showBankDetails', 'showWatermarkStatus'
+        ])
+        && b.keys().hasOnly([
+          'primaryColor', 'accentColor', 'surfaceStyle', 'templateLayout',
+          'fontStyle', 'headerAlignment', 'showLogo', 'showTaxId',
+          'showBankDetails', 'showWatermarkStatus'
+        ])
+        && isValidHexColor(b.primaryColor)
+        && isValidHexColor(b.accentColor)
+        && b.surfaceStyle in ['clean', 'tinted', 'bordered']
+        && b.templateLayout in ['editorial', 'modern', 'compact']
+        && b.fontStyle in ['sans', 'serif', 'mono']
+        && b.headerAlignment in ['left', 'split', 'centered']
+        && b.showLogo is bool
+        && b.showTaxId is bool
+        && b.showBankDetails is bool
+        && b.showWatermarkStatus is bool;
+    }
+
+    function isValidCompanyProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'authorizedEmails', 'name', 'tagline', 'email',
+          'phone', 'website', 'taxId', 'addressLine1', 'addressLine2', 'city',
+          'state', 'postalCode', 'country', 'currency', 'defaultTaxRate',
+          'invoicePrefix', 'quotePrefix', 'nextInvoiceNumber', 'nextQuoteNumber',
+          'paymentTerms', 'bankDetails', 'footerNote', 'logoDataUrl', 'logoPreset',
+          'branding', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'authorizedEmails', 'name', 'tagline', 'email',
+          'phone', 'website', 'taxId', 'addressLine1', 'addressLine2', 'city',
+          'state', 'postalCode', 'country', 'currency', 'defaultTaxRate',
+          'invoicePrefix', 'quotePrefix', 'nextInvoiceNumber', 'nextQuoteNumber',
+          'paymentTerms', 'bankDetails', 'footerNote', 'logoDataUrl', 'logoPreset',
+          'branding', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 120
+        && isValidAuthorizedEmails(data.authorizedEmails)
+        && (data.ownerEmail in data.authorizedEmails)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.tagline is string && data.tagline.size() <= 160
+        && data.email is string && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.website is string && data.website.size() <= 160
+        && data.taxId is string && data.taxId.size() <= 64
+        && data.addressLine1 is string && data.addressLine1.size() <= 160
+        && data.addressLine2 is string && data.addressLine2.size() <= 160
+        && data.city is string && data.city.size() <= 80
+        && data.state is string && data.state.size() <= 80
+        && data.postalCode is string && data.postalCode.size() <= 32
+        && data.country is string && data.country.size() <= 80
+        && isValidCurrency(data.currency)
+        && data.defaultTaxRate is number && data.defaultTaxRate >= 0 && data.defaultTaxRate <= 100
+        && data.invoicePrefix is string && data.invoicePrefix.size() >= 1 && data.invoicePrefix.size() <= 16
+        && data.quotePrefix is string && data.quotePrefix.size() >= 1 && data.quotePrefix.size() <= 16
+        && data.nextInvoiceNumber is number && data.nextInvoiceNumber >= 1 && data.nextInvoiceNumber <= 9999999
+        && data.nextQuoteNumber is number && data.nextQuoteNumber >= 1 && data.nextQuoteNumber <= 9999999
+        && data.paymentTerms is string && data.paymentTerms.size() <= 500
+        && data.bankDetails is string && data.bankDetails.size() <= 500
+        && data.footerNote is string && data.footerNote.size() <= 300
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 220000
+        && data.logoPreset in ['custom', 'monogram', 'geometric', 'arch', 'ledger']
+        && isValidBranding(data.branding)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyMember(data, companyId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'name', 'email', 'role', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'name', 'email', 'role', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.companyId)
+        && data.companyId == companyId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.role in ['controller', 'manager']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClientRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyOwnerId', 'companyId', 'authorizedEmails',
+          'name', 'contactName', 'email', 'phone', 'address', 'taxId', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyOwnerId', 'companyId', 'authorizedEmails',
+          'name', 'contactName', 'email', 'phone', 'address', 'taxId', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.companyOwnerId)
+        && isValidId(data.companyId)
+        && isValidAuthorizedEmails(data.authorizedEmails)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.contactName is string && data.contactName.size() <= 120
+        && data.email is string && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.address is string && data.address.size() <= 300
+        && data.taxId is string && data.taxId.size() <= 64
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentStatus(docType, status) {
+      return (docType == 'invoice' && status in ['draft', 'sent', 'paid', 'overdue', 'void'])
+        || (docType == 'quote' && status in ['draft', 'sent', 'accepted', 'declined', 'converted']);
+    }
+
+    function isValidBillingDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyOwnerId', 'companyId', 'authorizedEmails', 'clientId',
+          'docType', 'docNumber', 'status', 'issueDate', 'dueDate', 'currency',
+          'clientName', 'clientEmail', 'clientPhone', 'clientAddress', 'clientTaxId',
+          'taxRate', 'discountType', 'discountValue', 'subtotal', 'taxAmount',
+          'discountAmount', 'total', 'notes', 'terms', 'convertedInvoiceId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyOwnerId', 'companyId', 'authorizedEmails', 'clientId',
+          'docType', 'docNumber', 'status', 'issueDate', 'dueDate', 'currency',
+          'clientName', 'clientEmail', 'clientPhone', 'clientAddress', 'clientTaxId',
+          'taxRate', 'discountType', 'discountValue', 'subtotal', 'taxAmount',
+          'discountAmount', 'total', 'notes', 'terms', 'convertedInvoiceId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.companyOwnerId)
+        && isValidId(data.companyId)
+        && isValidAuthorizedEmails(data.authorizedEmails)
+        && data.clientId is string && data.clientId.size() <= 128
+        && data.docType in ['invoice', 'quote']
+        && data.docNumber is string && data.docNumber.size() >= 1 && data.docNumber.size() <= 32
+        && isValidDocumentStatus(data.docType, data.status)
+        && isValidIsoDate(data.issueDate)
+        && isValidIsoDate(data.dueDate)
+        && isValidCurrency(data.currency)
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && data.clientEmail is string && data.clientEmail.size() <= 120
+        && data.clientPhone is string && data.clientPhone.size() <= 40
+        && data.clientAddress is string && data.clientAddress.size() <= 300
+        && data.clientTaxId is string && data.clientTaxId.size() <= 64
+        && data.taxRate is number && data.taxRate >= 0 && data.taxRate <= 100
+        && data.discountType in ['none', 'percent', 'fixed']
+        && data.discountValue is number && data.discountValue >= 0
+        && data.subtotal is number && data.subtotal >= 0
+        && data.taxAmount is number && data.taxAmount >= 0
+        && data.discountAmount is number && data.discountAmount >= 0
+        && data.total is number && data.total >= 0
+        && data.notes is string && data.notes.size() <= 1000
+        && data.terms is string && data.terms.size() <= 1000
+        && data.convertedInvoiceId is string && data.convertedInvoiceId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentItem(data, documentId) {
+      return data.keys().hasAll([
+          'ownerId', 'companyOwnerId', 'authorizedEmails', 'documentId',
+          'description', 'details', 'quantity', 'unitPrice', 'taxable',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyOwnerId', 'authorizedEmails', 'documentId',
+          'description', 'details', 'quantity', 'unitPrice', 'taxable',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.companyOwnerId)
+        && isValidAuthorizedEmails(data.authorizedEmails)
+        && isValidId(data.documentId)
+        && data.documentId == documentId
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && data.details is string && data.details.size() <= 500
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000000
+        && data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 100000000
+        && data.taxable is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Relational Helpers
+    // -------------------------------------------------------------------------
+    function canAccessCompanyAfter(companyId) {
+      let c = getAfter(/databases/$(database)/documents/companies/$(companyId)).data;
+      return existsAfter(/databases/$(database)/documents/companies/$(companyId))
+        && hasCompanyAccess(c);
+    }
+
+    function ownsCompany(companyId) {
+      return exists(/databases/$(database)/documents/companies/$(companyId))
+        && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+
+    function canAccessParentDocument(documentId) {
+      let parentData = get(/databases/$(database)/documents/documents/$(documentId)).data;
+      return exists(/databases/$(database)/documents/documents/$(documentId))
+        && hasResourceAccess(parentData);
+    }
+
+    function canAccessParentDocumentAfter(documentId) {
+      let parentData = getAfter(/databases/$(database)/documents/documents/$(documentId)).data;
+      return existsAfter(/databases/$(database)/documents/documents/$(documentId))
+        && hasResourceAccess(parentData);
+    }
+
+    function parentDocumentIsMutable(documentId) {
+      let parentData = getAfter(/databases/$(database)/documents/documents/$(documentId)).data;
+      return hasResourceAccess(parentData)
+        && !(parentData.status in ['void', 'converted']);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /companies/{companyId} {
+      allow get: if isSignedIn() && isValidId(companyId) && hasCompanyAccess(existing());
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid
+          || (isVerifiedEmailUser() && request.auth.token.email in existing().authorizedEmails));
+
+      allow create: if isSignedIn()
+        && isValidId(companyId)
+        && isValidCompanyProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && (incoming().ownerEmail == request.auth.token.email || incoming().ownerEmail == request.auth.token.email.lower())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(companyId)
+        && isValidCompanyProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1 (Owner): Edit company details, logo, branding, or team access
+          (
+            existing().ownerId == request.auth.uid
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'tagline', 'email', 'phone', 'website', 'taxId',
+                'addressLine1', 'addressLine2', 'city', 'state', 'postalCode', 'country',
+                'currency', 'defaultTaxRate', 'invoicePrefix', 'quotePrefix',
+                'nextInvoiceNumber', 'nextQuoteNumber', 'paymentTerms', 'bankDetails',
+                'footerNote', 'logoDataUrl', 'logoPreset', 'branding', 'updatedAt'
+              ])
+              ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'branding', 'logoDataUrl', 'logoPreset', 'updatedAt'
+              ])
+              ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'authorizedEmails', 'updatedAt'
+              ])
+            )
+          )
+          ||
+          // Tier 2 (Owner or Invoice Controller): Increment document sequence numbers when issuing invoice/quote
+          (
+            hasCompanyAccess(existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nextInvoiceNumber', 'nextQuoteNumber', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(companyId) && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isSignedIn()
+          && isValidId(companyId)
+          && isValidId(memberId)
+          && (existing().ownerId == request.auth.uid || ownsCompany(companyId));
+
+        allow list: if isSignedIn()
+          && isValidId(companyId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isValidId(companyId)
+          && isValidId(memberId)
+          && isValidCompanyMember(incoming(), companyId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsCompany(companyId);
+
+        allow update: if isSignedIn()
+          && isValidId(companyId)
+          && isValidId(memberId)
+          && isValidCompanyMember(incoming(), companyId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyId == existing().companyId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && ownsCompany(companyId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'role', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn()
+          && isValidId(companyId)
+          && isValidId(memberId)
+          && existing().ownerId == request.auth.uid
+          && ownsCompany(companyId);
+      }
+    }
+
+    match /clients/{clientId} {
+      allow get: if isSignedIn() && isValidId(clientId) && hasResourceAccess(existing());
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid
+          || existing().companyOwnerId == request.auth.uid
+          || (isVerifiedEmailUser() && request.auth.token.email in existing().authorizedEmails));
+
+      allow create: if isSignedIn()
+        && isValidId(clientId)
+        && isValidClientRecord(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canAccessCompanyAfter(incoming().companyId)
+        && incoming().companyOwnerId == getAfter(/databases/$(database)/documents/companies/$(incoming().companyId)).data.ownerId;
+
+      allow update: if isSignedIn()
+        && isValidId(clientId)
+        && isValidClientRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().companyOwnerId == existing().companyOwnerId
+        && incoming().companyId == existing().companyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            hasResourceAccess(existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'contactName', 'email', 'phone', 'address', 'taxId', 'notes', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            existing().companyOwnerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['authorizedEmails', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(clientId) && hasResourceAccess(existing());
+    }
+
+    match /documents/{documentId} {
+      allow get: if isSignedIn() && isValidId(documentId) && hasResourceAccess(existing());
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid
+          || existing().companyOwnerId == request.auth.uid
+          || (isVerifiedEmailUser() && request.auth.token.email in existing().authorizedEmails));
+
+      allow create: if isSignedIn()
+        && isValidId(documentId)
+        && isValidBillingDocument(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canAccessCompanyAfter(incoming().companyId)
+        && incoming().companyOwnerId == getAfter(/databases/$(database)/documents/companies/$(incoming().companyId)).data.ownerId;
+
+      allow update: if isSignedIn()
+        && isValidId(documentId)
+        && isValidBillingDocument(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().companyOwnerId == existing().companyOwnerId
+        && incoming().companyId == existing().companyId
+        && incoming().docType == existing().docType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Company owner can sync authorizedEmails even on finalized documents
+          (
+            existing().companyOwnerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['authorizedEmails', 'updatedAt'])
+          )
+          ||
+          (
+            hasResourceAccess(existing())
+            && !(existing().status in ['void', 'converted'])
+            && (
+              // Action: Edit full document details & recalculated totals
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'clientId', 'docNumber', 'status', 'issueDate', 'dueDate', 'currency',
+                'clientName', 'clientEmail', 'clientPhone', 'clientAddress', 'clientTaxId',
+                'taxRate', 'discountType', 'discountValue', 'subtotal', 'taxAmount',
+                'discountAmount', 'total', 'notes', 'terms', 'updatedAt'
+              ])
+              ||
+              // Action: Update status only
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              ||
+              // Action: Convert quote to invoice (terminal transition)
+              (
+                existing().docType == 'quote'
+                && incoming().status == 'converted'
+                && incoming().convertedInvoiceId is string
+                && incoming().convertedInvoiceId.size() >= 1
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'convertedInvoiceId', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(documentId) && hasResourceAccess(existing());
+
+      match /items/{itemId} {
+        allow get: if isSignedIn()
+          && isValidId(documentId)
+          && isValidId(itemId)
+          && hasResourceAccess(existing())
+          && canAccessParentDocument(documentId);
+
+        allow list: if isSignedIn()
+          && isValidId(documentId)
+          && (existing().ownerId == request.auth.uid
+            || existing().companyOwnerId == request.auth.uid
+            || (isVerifiedEmailUser() && request.auth.token.email in existing().authorizedEmails));
+
+        allow create: if isSignedIn()
+          && isValidId(documentId)
+          && isValidId(itemId)
+          && isValidDocumentItem(incoming(), documentId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && canAccessParentDocumentAfter(documentId)
+          && parentDocumentIsMutable(documentId);
+
+        allow update: if isSignedIn()
+          && isValidId(documentId)
+          && isValidId(itemId)
+          && isValidDocumentItem(incoming(), documentId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyOwnerId == existing().companyOwnerId
+          && incoming().documentId == existing().documentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              existing().companyOwnerId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['authorizedEmails', 'updatedAt'])
+            )
+            ||
+            (
+              hasResourceAccess(existing())
+              && canAccessParentDocumentAfter(documentId)
+              && parentDocumentIsMutable(documentId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'description', 'details', 'quantity', 'unitPrice', 'taxable', 'sortOrder', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isSignedIn()
+          && isValidId(documentId)
+          && isValidId(itemId)
+          && hasResourceAccess(existing())
+          && canAccessParentDocument(documentId)
+          && (
+            !existsAfter(/databases/$(database)/documents/documents/$(documentId))
+            || !(get(/databases/$(database)/documents/documents/$(documentId)).data.status in ['void', 'converted'])
+          );
+      }
+    }
+  }
+}
