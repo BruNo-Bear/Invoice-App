@@ -41,16 +41,24 @@ The Claude API key is stored as a Firebase Functions secret and is never include
 
 1. Enable the Firebase **Blaze** plan for the project; Cloud Functions deployment requires billing.
 2. Install the Firebase CLI and sign in with an account that can deploy to the configured Firebase project.
-3. From the project root, set the API key as a secret:
+3. Install the function dependencies:
+
+   ```sh
+   cd functions
+   npm ci
+   cd ..
+   ```
+
+4. From the project root, set the API key as a secret:
 
    ```sh
    firebase functions:secrets:set ANTHROPIC_API_KEY
    ```
 
-4. Deploy the callable function:
+5. Deploy the callable function:
 
    ```sh
    firebase deploy --only functions
    ```
 
-The deploy hook builds the TypeScript function before uploading it. Create an API key in the Anthropic Console and enter it only at the Firebase CLI prompt—never in source files or GitHub Pages settings.
+The deploy hook builds the TypeScript function before uploading it. Create an API key in the Anthropic Console and enter it only at the Firebase CLI prompt—never in source files or GitHub Pages settings. Anthropic API usage is billed separately to your Anthropic account.

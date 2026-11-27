@@ -3,7 +3,7 @@
     "source": "functions",
     "codebase": "default",
     "predeploy": [
-      "npm --prefix functions run build"
+      "node functions/node_modules/typescript/bin/tsc --project functions/tsconfig.json"
     ],
     "ignore": [
       "node_modules",
